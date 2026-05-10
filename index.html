@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>القرآن الكريم - Pi</title>
+
+<!-- Pi SDK - يجب أن يكون أول شيء -->
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+
+<!-- الخطوط -->
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+
+<style>
+/* ================================================
+   المتغيرات والأساسيات
+   ================================================ */
+:root {
+  --ذهبي: #d4a843;
+  --ذهبي-فاتح: #f5d98a;
+  --عميق: #0d0820;
+  --بنفسجي-غامق: #1e0f3d;
+  --بنفسجي: #4a2080;
+  --بنفسجي-فاتح: #7c3fcf;
+  --كريمي: #fdf4e0;
+  --أخضر: #2aab60;
+  --أحمر: #e05252;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Tajawal', sans-serif;
+  background: var(--عميق);
+  color: var(--كريمي);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* ================================================
+   خلفية متحركة
+   ================================================ */
+.bg {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden;
+  pointer-events: none;
+}
+.bg-orb {
+  position: absolute; border-radius: 50%;
+  filter: blur(80px); opacity: 0.25;
+  animation: float 8s ease-in-out infinite;
+}
+.bg-orb:nth-child(1) {
+  width: 300px; height: 300px;
+  background: var(--بنفسجي);
+  top: -100px; right: -80px;
+  animation-delay: 0s;
+}
+.bg-orb:nth-child(2) {
+  width: 200px; height: 200px;
+  background: var(--ذهبي);
+  bottom: 10%; left: -60px;
+  animation-delay: -3s;
+}
+.bg-orb:nth-child(3) {
+  width: 150px; height: 150px;
+  background: var(--بنفسجي-فاتح);
+  top: 40%; left: 50%;
+  animation-delay: -5s;
+}
+.bg-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(212,168,67,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212,168,67,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+@keyframes float {
+  0%,100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-20px) scale(1.05); }
+}
+
+/* ================================================
+   الشاشات (نظام التنقل)
+   ================================================ */
+.screen { display: none; position: relative; z-index: 1; min-height: 100vh; }
+.screen.active { display: block; animation: fadeIn 0.4s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* ================================================
+   شاشة الترحيب
+   ================================================ */
+#screen-welcome {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 100vh; padding: 40px 24px; text-align: center;
+}
+#screen-welcome.active { display: flex; }
+
+.logo-ring {
+  width: 110px; height: 110px;
+  border-radius: 50%;
+  border: 2px solid rgba(212,168,67,0.4);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 28px;
+  position: relative;
+  animation: pulse-ring 3s ease-in-out infinite;
+}
+.logo-ring::before {
+  content: '';
+  position: absolute; inset: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(212,168,67,0.2);
+}
+.logo-ring .emoji { font-size: 52px; }
+
+@keyframes pulse-ring {
+  0%,100% { box-shadow: 0 0 0 0 rgba(212,168,67,0.3); }
+  50% { box-shadow: 0 0 0 16px rgba(212,168,67,0); }
+}
+
+.welcome-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(212,168,67,0.12);
+  border: 1px solid rgba(212,168,67,0.3);
+  border-radius: 20px; padding: 5px 16px;
+  font-size: 12px; color: var(--ذهبي);
+  letter-spacing: 1.5px; text-transform: uppercase;
+  margin-bottom: 20px;
+}
+
+.welcome-title {
+  font-family: 'Amiri Quran', serif;
+  font-size: clamp(32px, 8vw, 52px);
+  color: var(--ذهبي-فاتح);
+  line-height: 1.3;
+  text-shadow: 0 0 60px rgba(212,168,67,0.5);
+  margin-bottom: 10px;
+}
+
+.welcome-sub {
+  font-size: 15px; font-weight: 300;
+  color: rgba(253,244,224,0.55);
+  margin-bottom: 40px; line-height: 1.7;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--بنفسجي-فاتح), var(--ذهبي));
+  border: none; border-radius: 16px;
+  padding: 16px 40px;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 17px; font-weight: 700;
+  color: #fff; cursor: pointer;
+  transition: all 0.25s;
+  box-shadow: 0 6px 30px rgba(124,63,207,0.4);
+  width: 100%; max-width: 320px;
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(124,63,207,0.5); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.features-row {
+  display: flex; gap: 12px; margin-top: 36px;
+  flex-wrap: wrap; justify-content: center;
+}
+.feature-chip {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(212,168,67,0.15);
+  border-radius: 10px; padding: 8px 14px;
+  font-size: 12px; color: rgba(253,244,224,0.6);
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* ================================================
+   شاشة التطبيق الرئيسية
+   ================================================ */
+#screen-app { padding-bottom: 90px; }
+
+/* شريط العلوي */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(13,8,32,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(212,168,67,0.1);
+  padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.topbar-logo {
+  font-family: 'Amiri Quran', serif;
+  font-size: 20px; color: var(--ذهبي-فاتح);
+}
+.topbar-user {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(212,168,67,0.1);
+  border: 1px solid rgba(212,168,67,0.2);
+  border-radius: 20px; padding: 6px 12px;
+  font-size: 13px; color: var(--ذهبي);
+  font-weight: 600;
+}
+
+/* التنقل السفلي */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(13,8,32,0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(212,168,67,0.1);
+  display: flex;
+}
+.nav-item {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 10px 4px;
+  cursor: pointer; transition: all 0.2s;
+  border: none; background: none;
+  color: rgba(253,244,224,0.4);
+  font-family: 'Tajawal', sans-serif;
+}
+.nav-item.active { color: var(--ذهبي); }
+.nav-item .nav-icon { font-size: 22px; margin-bottom: 3px; }
+.nav-item .nav-label { font-size: 10px; font-weight: 500; }
+
+/* الأقسام */
+.section { padding: 20px 16px; }
+
+.section-header {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 18px;
+}
+.section-icon {
+  width: 38px; height: 38px;
+  background: rgba(212,168,67,0.12);
+  border: 1px solid rgba(212,168,67,0.2);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.section-title { font-size: 18px; font-weight: 700; color: var(--ذهبي-فاتح); }
+.section-sub { font-size: 12px; color: rgba(253,244,224,0.45); margin-top: 2px; }
+
+/* ================================================
+   القرآن الكريم - الصفحة
+   ================================================ */
+.quran-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(212,168,67,0.15);
+  border-radius: 18px;
+  padding: 24px 20px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+.quran-verse {
+  font-family: 'Amiri Quran', serif;
+  font-size: clamp(20px, 5vw, 28px);
+  line-height: 2.2;
+  color: var(--كريمي);
+  margin-bottom: 16px;
+  text-shadow: 0 0 20px rgba(212,168,67,0.2);
+}
+.verse-info {
+  font-size: 12px; color: rgba(253,244,224,0.4);
+  border-top: 1px solid rgba(212,168,67,0.1);
+  padding-top: 12px; margin-top: 4px;
+}
+.verse-controls {
+  display: flex; gap: 10px; margin-top: 12px; justify-content: center;
+}
+.verse-btn {
+  background: rgba(212,168,67,0.1);
+  border: 1px solid rgba(212,168,67,0.2);
+  border-radius: 10px; padding: 8px 20px;
+  color: var(--ذهبي); font-family: 'Tajawal', sans-serif;
+  font-size: 13px; cursor: pointer; transition: all 0.2s;
+}
+.verse-btn:hover { background: rgba(212,168,67,0.2); }
+
+/* ================================================
+   التبرعات
+   ================================================ */
+.tab-page { display: none; }
+.tab-page.active { display: block; }
+
+.donate-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 10px; margin-bottom: 16px;
+}
+.donate-card {
+  background: rgba(255,255,255,0.04);
+  border: 1.5px solid rgba(212,168,67,0.2);
+  border-radius: 14px; padding: 16px 8px;
+  cursor: pointer; text-align: center;
+  transition: all 0.22s;
+  font-family: 'Tajawal', sans-serif;
+  color: var(--كريمي);
+}
+.donate-card:hover {
+  background: rgba(212,168,67,0.1);
+  border-color: var(--ذهبي);
+  transform: translateY(-2px);
+}
+.donate-card:active { transform: translateY(0); }
+.donate-card:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.donate-card .dc-amount {
+  font-size: 22px; font-weight: 900;
+  color: var(--ذهبي-فاتح); display: block;
+}
+.donate-card .dc-pi {
+  font-size: 11px; color: rgba(253,244,224,0.4);
+  display: block; margin-top: 2px;
+}
+.donate-card .dc-label {
+  font-size: 11px; color: rgba(253,244,224,0.35);
+  display: block; margin-top: 5px;
+}
+
+.custom-row {
+  display: flex; gap: 10px; margin-bottom: 20px;
+}
+.custom-row input {
+  flex: 1;
+  background: rgba(255,255,255,0.05);
+  border: 1.5px solid rgba(212,168,67,0.2);
+  border-radius: 12px; padding: 13px 16px;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 16px; color: var(--كريمي);
+  outline: none; transition: border-color 0.2s;
+}
+.custom-row input:focus { border-color: var(--ذهبي); }
+.custom-row input::placeholder { color: rgba(253,244,224,0.25); }
+.btn-donate-custom {
+  background: rgba(124,63,207,0.3);
+  border: 1px solid rgba(124,63,207,0.5);
+  border-radius: 12px; padding: 13px 20px;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 14px; font-weight: 700;
+  color: #c8a5ff; cursor: pointer; transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-donate-custom:hover { background: rgba(124,63,207,0.5); }
+
+/* التوست */
+.toast {
+  position: fixed; bottom: 100px; left: 16px; right: 16px;
+  z-index: 999; border-radius: 14px; padding: 14px 18px;
+  font-size: 14px; font-weight: 500; text-align: center;
+  transform: translateY(20px); opacity: 0;
+  transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success {
+  background: rgba(42,171,96,0.95);
+  border: 1px solid rgba(42,171,96,0.6);
+  color: #fff;
+}
+.toast.error {
+  background: rgba(224,82,82,0.95);
+  border: 1px solid rgba(224,82,82,0.6);
+  color: #fff;
+}
+.toast.info {
+  background: rgba(74,32,128,0.95);
+  border: 1px solid rgba(124,63,207,0.6);
+  color: #c8a5ff;
+}
+
+/* سجل التبرعات */
+.history-list { display: flex; flex-direction: column; gap: 10px; }
+.history-item {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(212,168,67,0.1);
+  border-radius: 12px; padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  animation: slideIn 0.3s ease;
+}
+@keyframes slideIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.hi-left { display: flex; align-items: center; gap: 10px; }
+.hi-icon { font-size: 22px; }
+.hi-name { font-size: 13px; font-weight: 600; }
+.hi-time { font-size: 11px; color: rgba(253,244,224,0.35); margin-top: 2px; }
+.hi-amount { font-size: 17px; font-weight: 700; color: var(--ذهبي-فاتح); }
+.empty-msg {
+  text-align: center; padding: 32px 16px;
+  color: rgba(253,244,224,0.25); font-size: 14px;
+  line-height: 2;
+}
+
+/* ================================================
+   شريط الحالة داخل التبرع
+   ================================================ */
+.payment-status {
+  background: rgba(212,168,67,0.08);
+  border: 1px solid rgba(212,168,67,0.2);
+  border-radius: 14px; padding: 16px;
+  margin-bottom: 16px; text-align: center;
+  font-size: 13px; line-height: 1.9;
+  color: rgba(253,244,224,0.7);
+}
+.payment-status strong { color: var(--ذهبي-فاتح); display: block; margin-bottom: 4px; }
+
+/* ================================================
+   صفحة "عن التطبيق"
+   ================================================ */
+.about-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(212,168,67,0.12);
+  border-radius: 16px; padding: 20px;
+  margin-bottom: 14px;
+}
+.about-card h3 { font-size: 15px; color: var(--ذهبي); margin-bottom: 8px; }
+.about-card p { font-size: 13px; color: rgba(253,244,224,0.6); line-height: 1.9; }
+
+.steps-list { list-style: none; counter-reset: step; }
+.steps-list li {
+  counter-increment: step;
+  display: flex; gap: 12px; align-items: flex-start;
+  margin-bottom: 12px; font-size: 13px;
+  color: rgba(253,244,224,0.65); line-height: 1.7;
+}
+.steps-list li::before {
+  content: counter(step);
+  min-width: 24px; height: 24px;
+  background: rgba(212,168,67,0.15);
+  border: 1px solid rgba(212,168,67,0.3);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: var(--ذهبي);
+  flex-shrink: 0; margin-top: 2px;
+}
+
+.code-block {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid rgba(212,168,67,0.1);
+  border-radius: 10px; padding: 12px 16px;
+  font-size: 12px; color: #7dffb3;
+  direction: ltr; text-align: left;
+  overflow-x: auto; margin-top: 8px;
+  line-height: 1.8; white-space: pre;
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: middle; margin-right: 6px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ================================================
+   مشغل الصوت
+   ================================================ */
+.reader-selector {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(212,168,67,0.15);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.reader-label {
+  font-size: 12px; color: rgba(253,244,224,0.5);
+  margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+}
+.reader-label span { color: var(--ذهبي); }
+.reader-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.reader-btn {
+  background: rgba(255,255,255,0.04);
+  border: 1.5px solid rgba(212,168,67,0.15);
+  border-radius: 10px; padding: 10px 12px;
+  cursor: pointer; text-align: right;
+  transition: all 0.2s; font-family: 'Tajawal', sans-serif;
+  color: rgba(253,244,224,0.7); font-size: 13px;
+}
+.reader-btn:hover { background: rgba(212,168,67,0.1); border-color: rgba(212,168,67,0.4); }
+.reader-btn.selected {
+  background: rgba(212,168,67,0.15);
+  border-color: var(--ذهبي);
+  color: var(--ذهبي-فاتح);
+  font-weight: 700;
+}
+.reader-btn .r-name { display: block; font-size: 13px; }
+.reader-btn .r-style { display: block; font-size: 10px; color: rgba(253,244,224,0.35); margin-top: 2px; }
+
+/* مشغل الصوت */
+.audio-player {
+  background: rgba(13,8,32,0.8);
+  border: 1px solid rgba(212,168,67,0.2);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.audio-info {
+  text-align: center; margin-bottom: 12px;
+}
+.audio-surah { font-size: 14px; font-weight: 700; color: var(--ذهبي-فاتح); }
+.audio-ayah  { font-size: 11px; color: rgba(253,244,224,0.4); margin-top: 3px; }
+.audio-reader-name { font-size: 11px; color: var(--ذهبي); margin-top: 2px; }
+
+/* شريط التقدم */
+.progress-wrap {
+  position: relative; height: 4px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 4px; margin: 12px 0; cursor: pointer;
+}
+.progress-bar {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(to left, var(--ذهبي), var(--بنفسجي-فاتح));
+  width: 0%; transition: width 0.3s linear;
+  pointer-events: none;
+}
+.progress-dot {
+  position: absolute; top: 50%; right: 0%;
+  transform: translate(50%, -50%);
+  width: 12px; height: 12px;
+  background: var(--ذهبي);
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(212,168,67,0.6);
+  pointer-events: none;
+  transition: right 0.3s linear;
+}
+.time-row {
+  display: flex; justify-content: space-between;
+  font-size: 10px; color: rgba(253,244,224,0.35);
+  margin-bottom: 12px;
+}
+
+/* أزرار التحكم */
+.audio-controls {
+  display: flex; align-items: center; justify-content: center; gap: 16px;
+}
+.ctrl-btn {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(212,168,67,0.15);
+  border-radius: 50%; width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 16px; transition: all 0.2s;
+  color: rgba(253,244,224,0.7);
+}
+.ctrl-btn:hover { background: rgba(212,168,67,0.15); color: var(--ذهبي); }
+.ctrl-btn.play-btn {
+  width: 56px; height: 56px; font-size: 22px;
+  background: linear-gradient(135deg, var(--بنفسجي-فاتح), var(--ذهبي));
+  border-color: transparent; color: #fff;
+  box-shadow: 0 4px 20px rgba(124,63,207,0.4);
+}
+.ctrl-btn.play-btn:hover { transform: scale(1.05); box-shadow: 0 6px 28px rgba(124,63,207,0.5); }
+.ctrl-btn.active { color: var(--ذهبي); border-color: rgba(212,168,67,0.4); }
+
+/* مؤشر التحميل */
+.loading-wave {
+  display: none; justify-content: center; gap: 4px; align-items: center; height: 20px;
+}
+.loading-wave.show { display: flex; }
+.wave-bar {
+  width: 3px; border-radius: 3px;
+  background: var(--ذهبي);
+  animation: wave 1s ease-in-out infinite;
+}
+.wave-bar:nth-child(1) { height: 8px;  animation-delay: 0s; }
+.wave-bar:nth-child(2) { height: 16px; animation-delay: 0.1s; }
+.wave-bar:nth-child(3) { height: 12px; animation-delay: 0.2s; }
+.wave-bar:nth-child(4) { height: 20px; animation-delay: 0.3s; }
+.wave-bar:nth-child(5) { height: 12px; animation-delay: 0.4s; }
+.wave-bar:nth-child(6) { height: 16px; animation-delay: 0.5s; }
+.wave-bar:nth-child(7) { height: 8px;  animation-delay: 0.6s; }
+@keyframes wave {
+  0%,100% { transform: scaleY(0.5); opacity: 0.5; }
+  50%      { transform: scaleY(1);   opacity: 1; }
+}
+
+/* اختيار السورة والآية */
+.surah-ayah-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;
+}
+.select-wrap { position: relative; }
+.select-wrap select {
+  width: 100%;
+  background: rgba(255,255,255,0.05);
+  border: 1.5px solid rgba(212,168,67,0.2);
+  border-radius: 12px; padding: 11px 14px;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 13px; color: var(--كريمي);
+  outline: none; cursor: pointer;
+  appearance: none; -webkit-appearance: none;
+}
+.select-wrap select:focus { border-color: var(--ذهبي); }
+.select-wrap::after {
+  content: '▾'; position: absolute;
+  left: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--ذهبي); font-size: 12px; pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<!-- خلفية متحركة -->
+<div class="bg">
+  <div class="bg-orb"></div>
+  <div class="bg-orb"></div>
+  <div class="bg-orb"></div>
+  <div class="bg-grid"></div>
+</div>
+
+<!-- ================================================
+     شاشة الترحيب
+     ================================================ -->
+<div id="screen-welcome" class="screen active">
+  <div class="logo-ring"><span class="emoji">📖</span></div>
+  <div class="welcome-badge">π Pi Network App</div>
+  <h1 class="welcome-title">القرآن الكريم</h1>
+  <p class="welcome-sub">
+    تطبيق قرآني متكامل في نظام Pi البيئي<br>
+    مع نظام تبرعات مدمج بعملة Pi
+  </p>
+
+  <!-- حالة تسجيل الدخول التلقائي -->
+  <div id="auth-status" style="
+    display:flex;align-items:center;gap:8px;
+    background:rgba(212,168,67,0.1);
+    border:1px solid rgba(212,168,67,0.2);
+    border-radius:12px;padding:10px 18px;
+    font-size:13px;color:rgba(253,244,224,0.7);
+    margin-bottom:16px;
+  ">
+    <span class="spinner"></span>
+    <span id="auth-status-text">جارٍ تسجيل الدخول تلقائياً...</span>
+  </div>
+
+  <!-- زر تسجيل الدخول اليدوي (يظهر عند الفشل فقط) -->
+  <button class="btn-primary" id="btn-connect" onclick="connectPi()"
+    style="display:none">
+    🔗 تسجيل الدخول بـ Pi
+  </button>
+
+  <div class="features-row">
+    <div class="feature-chip">📖 قرآن كريم</div>
+    <div class="feature-chip">🤲 صدقة جارية</div>
+    <div class="feature-chip">π Pi payments</div>
+  </div>
+</div>
+
+<!-- ================================================
+     شاشة التطبيق الرئيسية
+     ================================================ -->
+<div id="screen-app" class="screen">
+
+  <!-- شريط العلوي -->
+  <div class="topbar">
+    <div class="topbar-logo">القرآن الكريم</div>
+    <div class="topbar-user">
+      <span>π</span>
+      <span id="topbar-username">—</span>
+    </div>
+  </div>
+
+  <!-- صفحة القرآن -->
+  <div id="tab-quran" class="tab-page active">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon">📖</div>
+        <div>
+          <div class="section-title">القرآن الكريم</div>
+          <div class="section-sub">آية اليوم</div>
+        </div>
+      </div>
+
+      <div class="quran-card">
+        <div class="quran-verse" id="verse-text">
+          بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+        </div>
+        <div class="verse-info" id="verse-info">سورة الفاتحة - الآية 1</div>
+        <div class="verse-controls">
+          <button class="verse-btn" onclick="prevVerse()">◀ السابقة</button>
+          <button class="verse-btn" onclick="nextVerse()">التالية ▶</button>
+        </div>
+      </div>
+
+      <!-- بطاقات السور -->
+      <div class="section-header" style="margin-top:8px">
+        <div class="section-icon">📚</div>
+        <div>
+          <div class="section-title">السور الكريمة</div>
+          <div class="section-sub">اضغط لقراءة السورة</div>
+        </div>
+      </div>
+
+      <div id="surahs-list"></div>
+    </div>
+  </div>
+
+  <!-- صفحة التبرع -->
+  <div id="tab-donate" class="tab-page">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon">🤲</div>
+        <div>
+          <div class="section-title">صدقة جارية</div>
+          <div class="section-sub">ساهم في استمرار تطبيق القرآن الكريم</div>
+        </div>
+      </div>
+
+      <div class="payment-status">
+        <strong>⚠️ ملاحظة مهمة</strong>
+        هذا التطبيق يعمل في وضع <strong>Sandbox (تجريبي)</strong><br>
+        لتفعيل المدفوعات الحقيقية، اضبط <code style="background:rgba(0,0,0,0.3);padding:1px 6px;border-radius:4px;font-size:11px">SANDBOX = false</code>
+        وأضف رابط Backend الحقيقي
+      </div>
+
+      <div class="donate-grid">
+        <button class="donate-card" onclick="donate(0.1)">
+          <span class="dc-amount">0.1</span>
+          <span class="dc-pi">π Pi</span>
+          <span class="dc-label">تبرع رمزي</span>
+        </button>
+        <button class="donate-card" onclick="donate(1)">
+          <span class="dc-amount">1</span>
+          <span class="dc-pi">π Pi</span>
+          <span class="dc-label">دعم متوسط</span>
+        </button>
+        <button class="donate-card" onclick="donate(5)">
+          <span class="dc-amount">5</span>
+          <span class="dc-pi">π Pi</span>
+          <span class="dc-label">دعم كريم</span>
+        </button>
+        <button class="donate-card" onclick="donate(10)">
+          <span class="dc-amount">10</span>
+          <span class="dc-pi">π Pi</span>
+          <span class="dc-label">داعم رئيسي</span>
+        </button>
+        <button class="donate-card" onclick="donate(25)">
+          <span class="dc-amount">25</span>
+          <span class="dc-pi">π Pi</span>
+          <span class="dc-label">راعي التطبيق</span>
+        </button>
+        <button class="donate-card" onclick="donate(50)">
+          <span class="dc-amount">50</span>
+          <span class="dc-pi">π Pi</span>
+          <span class="dc-label">مؤسس شريك</span>
+        </button>
+      </div>
+
+      <div class="custom-row">
+        <input type="number" id="custom-input"
+          placeholder="مبلغ مخصص بالـ Pi..."
+          min="0.01" step="0.01">
+        <button class="btn-donate-custom" onclick="donateCustom()">تبرع</button>
+      </div>
+
+      <!-- سجل التبرعات -->
+      <div class="section-header" style="margin-top: 8px;">
+        <div class="section-icon">📜</div>
+        <div>
+          <div class="section-title">سجل التبرعات</div>
+          <div class="section-sub">تبرعاتك في هذه الجلسة</div>
+        </div>
+      </div>
+
+      <div class="history-list" id="history-list">
+        <div class="empty-msg">🌙<br>لا توجد تبرعات بعد<br>جزاك الله خيراً مقدماً</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- صفحة عن التطبيق -->
+  <div id="tab-about" class="tab-page">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon">ℹ️</div>
+        <div>
+          <div class="section-title">عن التطبيق</div>
+          <div class="section-sub">دليل التطوير والنشر</div>
+        </div>
+      </div>
+
+      <div class="about-card">
+        <h3>📱 وصف التطبيق</h3>
+        <p>
+          تطبيق القرآن الكريم على شبكة Pi Network — يتيح للمستخدمين
+          قراءة القرآن الكريم والتبرع لدعم استمراره بعملة Pi.
+        </p>
+      </div>
+
+      <div class="about-card">
+        <h3>⚙️ خطوات تفعيل المدفوعات الحقيقية</h3>
+        <ol class="steps-list">
+          <li>افتح Pi Browser واذهب إلى Developer Portal</li>
+          <li>أنشئ تطبيقاً واحصل على API Key</li>
+          <li>أنشئ مشروع Node.js على Render.com</li>
+          <li>
+            أضف هذا الكود للـ Backend:
+            <div class="code-block">POST /auth/verify
+→ fetch('https://api.minepi.com/v2/me', {
+    headers: { Authorization: `Bearer ${accessToken}` }
+  }) → confirm uid + username → issue session
+
+POST /approve
+→ axios.post(Pi_API/payments/{id}/approve)
+
+POST /complete
+→ axios.post(Pi_API/payments/{id}/complete)</div>
+          </li>
+          <li>ضع رابط Backend في متغير <code style="background:rgba(0,0,0,0.3);padding:1px 6px;border-radius:4px;font-size:11px;color:#7dffb3">BACKEND_URL</code></li>
+          <li>غيّر <code style="background:rgba(0,0,0,0.3);padding:1px 6px;border-radius:4px;font-size:11px;color:#7dffb3">SANDBOX</code> إلى <code style="background:rgba(0,0,0,0.3);padding:1px 6px;border-radius:4px;font-size:11px;color:#7dffb3">false</code></li>
+          <li>ارفع التطبيق في Pi App Studio</li>
+        </ol>
+      </div>
+
+      <div class="about-card">
+        <h3>🔧 إعدادات المطور</h3>
+        <p>
+          عدّل المتغيرات في أعلى الـ JavaScript:<br><br>
+          <code style="background:rgba(0,0,0,0.3);padding:2px 8px;border-radius:6px;font-size:12px;color:#7dffb3;direction:ltr;display:inline-block">BACKEND_URL</code> — رابط خادمك<br>
+          <code style="background:rgba(0,0,0,0.3);padding:2px 8px;border-radius:6px;font-size:12px;color:#7dffb3;direction:ltr;display:inline-block">SANDBOX</code> — true للاختبار / false للإنتاج
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- صفحة الاستماع -->
+  <div id="tab-audio" class="tab-page">
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon">🎙️</div>
+        <div>
+          <div class="section-title">الاستماع للقرآن</div>
+          <div class="section-sub">اختر القارئ والسورة</div>
+        </div>
+      </div>
+
+      <!-- اختيار القارئ -->
+      <div class="reader-selector">
+        <div class="reader-label">🎙️ القارئ: <span id="selected-reader-name">مشاري العفاسي</span></div>
+        <div class="reader-grid" id="reader-grid"></div>
+      </div>
+
+      <!-- اختيار السورة والآية -->
+      <div class="surah-ayah-row">
+        <div class="select-wrap">
+          <select id="sel-surah" onchange="onSurahChange()"></select>
+        </div>
+        <div class="select-wrap">
+          <select id="sel-ayah"></select>
+        </div>
+      </div>
+
+      <!-- مشغل الصوت -->
+      <div class="audio-player">
+        <div class="audio-info">
+          <div class="audio-surah" id="ap-surah">سورة الفاتحة</div>
+          <div class="audio-ayah"  id="ap-ayah">الآية 1</div>
+          <div class="audio-reader-name" id="ap-reader">مشاري العفاسي</div>
+        </div>
+
+        <div class="loading-wave" id="loading-wave">
+          <div class="wave-bar"></div><div class="wave-bar"></div>
+          <div class="wave-bar"></div><div class="wave-bar"></div>
+          <div class="wave-bar"></div><div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+        </div>
+
+        <div class="progress-wrap" id="progress-wrap" onclick="seekAudio(event)">
+          <div class="progress-bar" id="progress-bar"></div>
+          <div class="progress-dot" id="progress-dot"></div>
+        </div>
+        <div class="time-row">
+          <span id="ap-current">0:00</span>
+          <span id="ap-duration">0:00</span>
+        </div>
+
+        <div class="audio-controls">
+          <button class="ctrl-btn" onclick="prevAyah()" title="السابقة">⏮</button>
+          <button class="ctrl-btn" onclick="toggleRepeat()" id="btn-repeat" title="تكرار">🔁</button>
+          <button class="ctrl-btn play-btn" onclick="togglePlay()" id="btn-play">▶</button>
+          <button class="ctrl-btn" onclick="toggleAutoNext()" id="btn-auto" title="تلقائي">🔄</button>
+          <button class="ctrl-btn" onclick="nextAyah()" title="التالية">⏭</button>
+        </div>
+      </div>
+
+      <audio id="audio-el" preload="none"></audio>
+    </div>
+  </div>
+
+  <!-- شريط التنقل السفلي -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('quran', this)">
+      <span class="nav-icon">📖</span>
+      <span class="nav-label">القرآن</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('audio', this)">
+      <span class="nav-icon">🎙️</span>
+      <span class="nav-label">استماع</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('donate', this)">
+      <span class="nav-icon">🤲</span>
+      <span class="nav-label">تبرع</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('about', this)">
+      <span class="nav-icon">ℹ️</span>
+      <span class="nav-label">عن التطبيق</span>
+    </button>
+  </nav>
+</div>
+
+<!-- التوست -->
+<div class="toast" id="toast"></div>
+
+
+<script>
+// ============================================================
+// ⚙️ الإعدادات - غيّر هذه القيم فقط
+// ============================================================
+const BACKEND_URL = 'https://your-backend.onrender.com'; // ← رابط خادمك
+const SANDBOX     = true;  // ← false عند الإنتاج
+
+// ============================================================
+// 🎙️ نظام الصوت - القراء وبيانات السور
+// ============================================================
+const READERS = [
+  { id: 'Mishari_Rashid_al-Afasy',      name: 'مشاري العفاسي',    style: 'مرتّل' },
+  { id: 'Abdul_Basit_Murattal',          name: 'عبد الباسط',       style: 'مرتّل' },
+  { id: 'Saad_al-Ghamdi',               name: 'سعد الغامدي',      style: 'مرتّل' },
+  { id: 'Maher_Al_Muaiqly',             name: 'ماهر المعيقلي',    style: 'مرتّل' },
+  { id: 'Mahmoud_Khalil_Al-Husary',     name: 'الحصري',           style: 'مرتّل' },
+  { id: 'Muhammad_Ayyoub',              name: 'محمد أيوب',        style: 'مرتّل' },
+  { id: 'Hani_Rifai',                   name: 'هاني الرفاعي',     style: 'مرتّل' },
+  { id: 'Ibrahim_Al-Akhdar',            name: 'إبراهيم الأخضر',   style: 'مرتّل' },
+];
+
+const SURAH_DATA = [
+  {n:'الفاتحة',   a:7},  {n:'البقرة',     a:286}, {n:'آل عمران',   a:200},
+  {n:'النساء',    a:176}, {n:'المائدة',    a:120}, {n:'الأنعام',    a:165},
+  {n:'الأعراف',   a:206}, {n:'الأنفال',   a:75},  {n:'التوبة',     a:129},
+  {n:'يونس',      a:109}, {n:'هود',        a:123}, {n:'يوسف',       a:111},
+  {n:'الرعد',     a:43},  {n:'إبراهيم',   a:52},  {n:'الحجر',      a:99},
+  {n:'النحل',     a:128}, {n:'الإسراء',   a:111}, {n:'الكهف',      a:110},
+  {n:'مريم',      a:98},  {n:'طه',         a:135}, {n:'الأنبياء',   a:112},
+  {n:'الحج',      a:78},  {n:'المؤمنون',  a:118}, {n:'النور',      a:64},
+  {n:'الفرقان',   a:77},  {n:'الشعراء',   a:227}, {n:'النمل',      a:93},
+  {n:'القصص',     a:88},  {n:'العنكبوت',  a:69},  {n:'الروم',      a:60},
+  {n:'لقمان',     a:34},  {n:'السجدة',    a:30},  {n:'الأحزاب',    a:73},
+  {n:'سبأ',       a:54},  {n:'فاطر',       a:45},  {n:'يس',         a:83},
+  {n:'الصافات',   a:182}, {n:'ص',          a:88},  {n:'الزمر',      a:75},
+  {n:'غافر',      a:85},  {n:'فصلت',       a:54},  {n:'الشورى',     a:53},
+  {n:'الزخرف',    a:89},  {n:'الدخان',    a:59},  {n:'الجاثية',    a:37},
+  {n:'الأحقاف',   a:35},  {n:'محمد',       a:38},  {n:'الفتح',      a:29},
+  {n:'الحجرات',   a:18},  {n:'ق',          a:45},  {n:'الذاريات',   a:60},
+  {n:'الطور',     a:49},  {n:'النجم',      a:62},  {n:'القمر',      a:55},
+  {n:'الرحمن',    a:78},  {n:'الواقعة',   a:96},  {n:'الحديد',     a:29},
+  {n:'المجادلة',  a:22},  {n:'الحشر',     a:24},  {n:'الممتحنة',   a:13},
+  {n:'الصف',      a:14},  {n:'الجمعة',    a:11},  {n:'المنافقون',  a:11},
+  {n:'التغابن',   a:18},  {n:'الطلاق',    a:12},  {n:'التحريم',    a:12},
+  {n:'الملك',     a:30},  {n:'القلم',     a:52},  {n:'الحاقة',     a:52},
+  {n:'المعارج',   a:44},  {n:'نوح',        a:28},  {n:'الجن',       a:28},
+  {n:'المزمل',    a:20},  {n:'المدثر',    a:56},  {n:'القيامة',    a:40},
+  {n:'الإنسان',   a:31},  {n:'المرسلات',  a:50},  {n:'النبأ',      a:40},
+  {n:'النازعات',  a:46},  {n:'عبس',        a:42},  {n:'التكوير',    a:29},
+  {n:'الانفطار',  a:19},  {n:'المطففين',  a:36},  {n:'الانشقاق',   a:25},
+  {n:'البروج',    a:22},  {n:'الطارق',    a:17},  {n:'الأعلى',     a:19},
+  {n:'الغاشية',   a:26},  {n:'الفجر',     a:30},  {n:'البلد',      a:20},
+  {n:'الشمس',     a:15},  {n:'الليل',     a:21},  {n:'الضحى',      a:11},
+  {n:'الشرح',     a:8},   {n:'التين',     a:8},   {n:'العلق',      a:19},
+  {n:'القدر',     a:5},   {n:'البينة',    a:8},   {n:'الزلزلة',    a:8},
+  {n:'العاديات',  a:11},  {n:'القارعة',   a:11},  {n:'التكاثر',    a:8},
+  {n:'العصر',     a:3},   {n:'الهمزة',    a:9},   {n:'الفيل',      a:5},
+  {n:'قريش',      a:4},   {n:'الماعون',   a:7},   {n:'الكوثر',     a:3},
+  {n:'الكافرون',  a:6},   {n:'النصر',     a:3},   {n:'المسد',      a:5},
+  {n:'الإخلاص',   a:4},   {n:'الفلق',     a:5},   {n:'الناس',      a:6},
+];
+
+// حالة المشغل
+let currentReader  = READERS[0];
+let currentSurah   = 0; // index 0-based
+let currentAyah    = 1;
+let isPlaying      = false;
+let isRepeat       = false;
+let isAutoNext     = true;
+let audioEl        = null;
+
+// ============================================================
+// تهيئة واجهة الصوت
+// ============================================================
+function initAudio() {
+  audioEl = document.getElementById('audio-el');
+
+  // بناء قائمة القراء
+  const grid = document.getElementById('reader-grid');
+  grid.innerHTML = READERS.map((r, i) => `
+    <button class="reader-btn ${i===0?'selected':''}"
+      onclick="selectReader(${i}, this)">
+      <span class="r-name">${r.name}</span>
+      <span class="r-style">${r.style}</span>
+    </button>
+  `).join('');
+
+  // بناء قائمة السور
+  const selSurah = document.getElementById('sel-surah');
+  selSurah.innerHTML = SURAH_DATA.map((s, i) =>
+    `<option value="${i}">${i+1}. سورة ${s.n}</option>`
+  ).join('');
+
+  buildAyahSelect(0);
+
+  // أحداث الصوت
+  audioEl.addEventListener('timeupdate', onTimeUpdate);
+  audioEl.addEventListener('ended',      onAudioEnded);
+  audioEl.addEventListener('loadstart',  () => showWave(true));
+  audioEl.addEventListener('canplay',    () => showWave(false));
+  audioEl.addEventListener('error',      onAudioError);
+}
+
+function buildAyahSelect(surahIdx) {
+  const count = SURAH_DATA[surahIdx].a;
+  const sel = document.getElementById('sel-ayah');
+  sel.innerHTML = Array.from({length: count}, (_, i) =>
+    `<option value="${i+1}">الآية ${i+1}</option>`
+  ).join('');
+  currentAyah = 1;
+}
+
+function onSurahChange() {
+  currentSurah = parseInt(document.getElementById('sel-surah').value);
+  buildAyahSelect(currentSurah);
+  if (isPlaying) { isPlaying = false; loadAndPlay(); }
+  updatePlayerInfo();
+}
+
+function selectReader(idx, btn) {
+  currentReader = READERS[idx];
+  document.querySelectorAll('.reader-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('selected-reader-name').textContent = currentReader.name;
+  document.getElementById('ap-reader').textContent = currentReader.name;
+  if (isPlaying) loadAndPlay();
+}
+
+// ============================================================
+// تشغيل الصوت
+// ============================================================
+function buildAudioUrl(surahIdx, ayah) {
+  const s = String(surahIdx + 1).padStart(3, '0');
+  const a = String(ayah).padStart(3, '0');
+  return `https://everyayah.com/data/${currentReader.id}/${s}${a}.mp3`;
+}
+
+function loadAndPlay() {
+  const url = buildAudioUrl(currentSurah, currentAyah);
+  audioEl.src = url;
+  audioEl.load();
+  audioEl.play().then(() => {
+    isPlaying = true;
+    document.getElementById('btn-play').textContent = '⏸';
+    updatePlayerInfo();
+  }).catch(e => {
+    console.error('Audio error:', e);
+    showToast('❌ تعذّر تشغيل الصوت', 'error');
+    isPlaying = false;
+    document.getElementById('btn-play').textContent = '▶';
+  });
+}
+
+function togglePlay() {
+  if (!isPlaying) {
+    currentSurah = parseInt(document.getElementById('sel-surah').value);
+    currentAyah  = parseInt(document.getElementById('sel-ayah').value);
+    loadAndPlay();
+  } else {
+    audioEl.pause();
+    isPlaying = false;
+    document.getElementById('btn-play').textContent = '▶';
+  }
+}
+
+function nextAyah() {
+  const total = SURAH_DATA[currentSurah].a;
+  if (currentAyah < total) {
+    currentAyah++;
+  } else if (currentSurah < SURAH_DATA.length - 1) {
+    currentSurah++;
+    currentAyah = 1;
+    document.getElementById('sel-surah').value = currentSurah;
+    buildAyahSelect(currentSurah);
+  } else { return; }
+  document.getElementById('sel-ayah').value = currentAyah;
+  if (isPlaying) loadAndPlay();
+  else updatePlayerInfo();
+}
+
+function prevAyah() {
+  if (currentAyah > 1) {
+    currentAyah--;
+  } else if (currentSurah > 0) {
+    currentSurah--;
+    currentAyah = SURAH_DATA[currentSurah].a;
+    document.getElementById('sel-surah').value = currentSurah;
+    buildAyahSelect(currentSurah);
+  } else { return; }
+  document.getElementById('sel-ayah').value = currentAyah;
+  if (isPlaying) loadAndPlay();
+  else updatePlayerInfo();
+}
+
+function onAudioEnded() {
+  if (isRepeat) {
+    audioEl.play();
+  } else if (isAutoNext) {
+    nextAyah();
+    if (!isPlaying) { isPlaying = true; loadAndPlay(); }
+  } else {
+    isPlaying = false;
+    document.getElementById('btn-play').textContent = '▶';
+  }
+}
+
+function onAudioError() {
+  showWave(false);
+  showToast('❌ الملف غير متاح، جرب قارئاً آخر', 'error');
+  isPlaying = false;
+  document.getElementById('btn-play').textContent = '▶';
+}
+
+// ============================================================
+// أدوات التحكم
+// ============================================================
+function toggleRepeat() {
+  isRepeat = !isRepeat;
+  document.getElementById('btn-repeat').classList.toggle('active', isRepeat);
+  showToast(isRepeat ? '🔁 تكرار الآية مفعّل' : '🔁 تكرار الآية مُلغى', 'info');
+}
+
+function toggleAutoNext() {
+  isAutoNext = !isAutoNext;
+  document.getElementById('btn-auto').classList.toggle('active', isAutoNext);
+  showToast(isAutoNext ? '🔄 التشغيل التلقائي مفعّل' : '🔄 التشغيل التلقائي مُلغى', 'info');
+}
+
+function seekAudio(e) {
+  if (!audioEl.duration) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const x    = e.clientX - rect.left;
+  const pct  = 1 - (x / rect.width); // RTL
+  audioEl.currentTime = pct * audioEl.duration;
+}
+
+// ============================================================
+// تحديث الواجهة
+// ============================================================
+function onTimeUpdate() {
+  if (!audioEl.duration) return;
+  const pct = (audioEl.currentTime / audioEl.duration) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-dot').style.right = pct + '%';
+  document.getElementById('ap-current').textContent = formatTime(audioEl.currentTime);
+  document.getElementById('ap-duration').textContent = formatTime(audioEl.duration);
+}
+
+function updatePlayerInfo() {
+  document.getElementById('ap-surah').textContent = 'سورة ' + SURAH_DATA[currentSurah].n;
+  document.getElementById('ap-ayah').textContent  = 'الآية ' + currentAyah;
+  document.getElementById('ap-reader').textContent = currentReader.name;
+}
+
+function showWave(show) {
+  document.getElementById('loading-wave').classList.toggle('show', show);
+}
+
+function formatTime(s) {
+  if (!s || isNaN(s)) return '0:00';
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return m + ':' + String(sec).padStart(2, '0');
+}
+
+
+const VERSES = [
+  { text: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', ref: 'سورة الفاتحة - الآية 1' },
+  { text: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ', ref: 'سورة الفاتحة - الآية 2' },
+  { text: 'الرَّحْمَٰنِ الرَّحِيمِ', ref: 'سورة الفاتحة - الآية 3' },
+  { text: 'مَالِكِ يَوْمِ الدِّينِ', ref: 'سورة الفاتحة - الآية 4' },
+  { text: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', ref: 'سورة الفاتحة - الآية 5' },
+  { text: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', ref: 'سورة الفاتحة - الآية 6' },
+  { text: 'قُلْ هُوَ اللَّهُ أَحَدٌ', ref: 'سورة الإخلاص - الآية 1' },
+  { text: 'اللَّهُ الصَّمَدُ', ref: 'سورة الإخلاص - الآية 2' },
+  { text: 'لَمْ يَلِدْ وَلَمْ يُولَدْ', ref: 'سورة الإخلاص - الآية 3' },
+  { text: 'وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ', ref: 'سورة الإخلاص - الآية 4' },
+  { text: 'وَاللَّهُ يَعْلَمُ وَأَنتُمْ لَا تَعْلَمُونَ', ref: 'سورة البقرة - الآية 216' },
+  { text: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا', ref: 'سورة الشرح - الآية 6' },
+  { text: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', ref: 'سورة الشرح - الآية 5' },
+  { text: 'وَعَسَىٰ أَن تَكْرَهُوا شَيْئًا وَهُوَ خَيْرٌ لَّكُمْ', ref: 'سورة البقرة - الآية 216' },
+];
+
+const SURAHS = [
+  { name: 'سورة الفاتحة', ayat: 7, emoji: '🌟' },
+  { name: 'سورة البقرة', ayat: 286, emoji: '📗' },
+  { name: 'سورة آل عمران', ayat: 200, emoji: '📘' },
+  { name: 'سورة الإخلاص', ayat: 4, emoji: '✨' },
+  { name: 'سورة الفلق', ayat: 5, emoji: '🌅' },
+  { name: 'سورة الناس', ayat: 6, emoji: '👥' },
+  { name: 'سورة الكهف', ayat: 110, emoji: '🏔️' },
+  { name: 'سورة يس', ayat: 83, emoji: '💚' },
+];
+
+// ============================================================
+// الحالة
+// ============================================================
+let currentUser   = null;
+let currentVerse  = 0;
+let donateHistory = [];
+
+// ============================================================
+// PiService — wrapper يتبع نمط pi-sdk-js الرسمي
+// ============================================================
+class PiService {
+  constructor() {
+    this.user        = null;
+    this.accessToken = null;
+    this._ready      = false;
+  }
+
+  /**
+   * تهيئة Pi SDK بانتظار Promise كاملة قبل أي استدعاء آخر.
+   */
+  async init() {
+    try {
+      // Pi.init يُعيد Promise في الإصدارات الحديثة — ننتظره كاملاً
+      const result = await Promise.resolve(Pi.init({ version: '2.0', sandbox: SANDBOX }));
+      this._ready = true;
+      console.log('✅ Pi SDK ready', result);
+    } catch (e) {
+      console.warn('⚠️ Pi.init warning (non-fatal):', e);
+      this._ready = true; // نكمل حتى لو لم يُعِد Promise
+    }
+  }
+
+  /**
+   * مصادقة المستخدم وإرسال accessToken للتحقق بالخادم.
+   * @param {string[]} scopes
+   */
+  async login(scopes = ['username']) {
+    if (!this._ready) await this.init();
+
+    try {
+      const auth = await Pi.authenticate(scopes, onIncompletePayment);
+
+      this.user        = auth.user;
+      this.accessToken = auth.accessToken;
+
+      console.log('🔑 Authenticated:', this.user.username);
+
+      // التحقق من الهوية عبر الخادم (أو مباشرة من /v2/me في Sandbox)
+      await this._verifyWithBackend(auth.accessToken);
+
+      return { success: true, user: this.user };
+    } catch (err) {
+      console.error('❌ Auth error:', err);
+      return { success: false, error: err.message || 'خطأ غير معروف' };
+    }
+  }
+
+  /**
+   * إرسال accessToken للخادم ليتحقق منه عبر GET /v2/me.
+   * في وضع Sandbox يُجري التحقق مباشرةً من المتصفح.
+   */
+  async _verifyWithBackend(accessToken) {
+    if (SANDBOX) {
+      // Sandbox: تحقق مباشر من Pi API (بدون API key — Bearer token فقط)
+      try {
+        const res = await fetch('https://api.minepi.com/v2/me', {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          console.log('✅ [SANDBOX] /v2/me verified:', data.username);
+        } else {
+          console.warn('⚠️ [SANDBOX] /v2/me status:', res.status);
+        }
+      } catch (e) {
+        // CORS في Sandbox متوقع — نكمل
+        console.warn('⚠️ [SANDBOX] /v2/me fetch blocked (CORS expected):', e.message);
+      }
+      return;
+    }
+
+    // الإنتاج: أرسل للخادم ليتحقق
+    const res = await fetch(BACKEND_URL + '/auth/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken })
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.message || 'فشل التحقق من الهوية');
+    }
+    const session = await res.json();
+    console.log('✅ Session established:', session);
+  }
+}
+
+// مثيل وحيد للتطبيق
+const piService = new PiService();
+
+// ============================================================
+// تهيئة عند تحميل الصفحة — تشغيل تلقائي للمصادقة
+// ============================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  renderSurahs();
+  initAudio();
+
+  // تهيئة SDK أولاً (await كامل)
+  await piService.init();
+
+  // تسجيل دخول تلقائي فور فتح التطبيق
+  await _doLogin({ auto: true });
+});
+
+// ============================================================
+// منطق تسجيل الدخول المشترك (تلقائي + يدوي)
+// ============================================================
+async function _doLogin({ auto = false } = {}) {
+  const btn        = document.getElementById('btn-connect');
+  const statusBox  = document.getElementById('auth-status');
+  const statusText = document.getElementById('auth-status-text');
+
+  // إظهار مؤشر التحميل
+  if (statusBox)  statusBox.style.display = 'flex';
+  if (statusText) statusText.textContent  = 'جارٍ تسجيل الدخول...';
+  if (btn)        btn.style.display       = 'none';
+
+  const result = await piService.login(['username']);
+
+  if (result.success) {
+    currentUser = result.user;
+    if (statusText) statusText.textContent = '✅ تم تسجيل الدخول';
+    document.getElementById('topbar-username').textContent = currentUser.username;
+    showScreen('screen-app');
+    showToast('🎉 أهلاً ' + currentUser.username + '!', 'success');
+  } else {
+    // إظهار الزر اليدوي عند الفشل
+    if (statusBox)  statusBox.style.display = 'none';
+    if (btn) {
+      btn.style.display = 'block';
+      btn.disabled      = false;
+      btn.innerHTML     = '🔗 تسجيل الدخول بـ Pi';
+    }
+    if (!auto) {
+      showToast('❌ فشل تسجيل الدخول: ' + result.error, 'error');
+    }
+  }
+}
+
+// ============================================================
+// تسجيل الدخول اليدوي (زر)
+// ============================================================
+async function connectPi() {
+  await _doLogin({ auto: false });
+}
+
+// ============================================================
+// معالجة الدفع غير المكتمل
+// ============================================================
+async function onIncompletePayment(payment) {
+  try {
+    await serverComplete(payment.identifier, payment.transaction?.txid);
+  } catch (e) {
+    console.warn('incomplete payment error:', e);
+  }
+}
+
+// ============================================================
+// التبرع
+// ============================================================
+async function donate(amount) {
+  if (!currentUser) {
+    showToast('⚠️ سجّل دخولك أولاً', 'error');
+    return;
+  }
+
+  setDonateButtons(true);
+  showToast('⏳ جارٍ فتح نافذة الدفع...', 'info');
+
+  try {
+    await Pi.createPayment({
+      amount,
+      memo: 'صدقة جارية - تطبيق القرآن الكريم',
+      metadata: { type: 'donation', app: 'PiQuran', user: currentUser.username }
+    }, {
+
+      // ← الخطوة 1: موافقة الخادم
+      onReadyForServerApproval: async (paymentId) => {
+        try {
+          await serverApprove(paymentId);
+        } catch (e) {
+          console.error('approve error:', e);
+        }
+      },
+
+      // ← الخطوة 2: إتمام الدفع
+      onReadyForServerCompletion: async (paymentId, txid) => {
+        try {
+          await serverComplete(paymentId, txid);
+          addHistory(amount, txid);
+          showToast('🌟 شكر الله سعيك! تم استلام ' + amount + ' π', 'success');
+        } catch (e) {
+          console.error('complete error:', e);
+          showToast('⚠️ تم الدفع لكن هناك خطأ في التسجيل', 'error');
+        }
+      },
+
+      onCancel: () => showToast('ℹ️ تم إلغاء التبرع', 'info'),
+      onError: (err) => showToast('❌ خطأ: ' + (err.message || 'غير معروف'), 'error')
+    });
+
+  } catch (err) {
+    console.error(err);
+    showToast('❌ ' + (err.message || 'حدث خطأ'), 'error');
+  } finally {
+    setDonateButtons(false);
+  }
+}
+
+async function donateCustom() {
+  const val = parseFloat(document.getElementById('custom-input').value);
+  if (!val || val < 0.01) {
+    showToast('⚠️ أدخل مبلغاً صحيحاً (0.01 على الأقل)', 'error');
+    return;
+  }
+  document.getElementById('custom-input').value = '';
+  await donate(val);
+}
+
+// ============================================================
+// استدعاءات الخادم
+// ============================================================
+async function serverApprove(paymentId) {
+  // في وضع Sandbox: نتجاوز الخادم مؤقتاً
+  if (SANDBOX) {
+    console.log('✅ [SANDBOX] Approve:', paymentId);
+    return;
+  }
+  const res = await fetch(BACKEND_URL + '/approve', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paymentId })
+  });
+  if (!res.ok) throw new Error('فشل الموافقة');
+}
+
+async function serverComplete(paymentId, txid) {
+  if (SANDBOX) {
+    console.log('✅ [SANDBOX] Complete:', paymentId, txid);
+    return;
+  }
+  const res = await fetch(BACKEND_URL + '/complete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paymentId, txid })
+  });
+  if (!res.ok) throw new Error('فشل الإتمام');
+}
+
+// ============================================================
+// آيات قرآنية
+// ============================================================
+function nextVerse() {
+  currentVerse = (currentVerse + 1) % VERSES.length;
+  updateVerse();
+}
+function prevVerse() {
+  currentVerse = (currentVerse - 1 + VERSES.length) % VERSES.length;
+  updateVerse();
+}
+function updateVerse() {
+  const v = VERSES[currentVerse];
+  const el = document.getElementById('verse-text');
+  el.style.opacity = '0';
+  setTimeout(() => {
+    el.textContent = v.text;
+    document.getElementById('verse-info').textContent = v.ref;
+    el.style.opacity = '1';
+  }, 200);
+  el.style.transition = 'opacity 0.2s';
+}
+
+function renderSurahs() {
+  const el = document.getElementById('surahs-list');
+  el.innerHTML = SURAHS.map(s => `
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(212,168,67,0.1);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:background 0.2s"
+      onmouseover="this.style.background='rgba(212,168,67,0.07)'"
+      onmouseout="this.style.background='rgba(255,255,255,0.03)'">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:22px">${s.emoji}</span>
+        <div>
+          <div style="font-size:15px;font-weight:600;color:var(--كريمي)">${s.name}</div>
+          <div style="font-size:11px;color:rgba(253,244,224,0.4);margin-top:2px">${s.ayat} آية</div>
+        </div>
+      </div>
+      <span style="color:rgba(212,168,67,0.5);font-size:18px">›</span>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// سجل التبرعات
+// ============================================================
+function addHistory(amount, txid) {
+  const now = new Date().toLocaleTimeString('ar-SA');
+  donateHistory.unshift({ amount, txid, time: now });
+
+  const list = document.getElementById('history-list');
+  list.innerHTML = donateHistory.map(d => `
+    <div class="history-item">
+      <div class="hi-left">
+        <span class="hi-icon">🤲</span>
+        <div>
+          <div class="hi-name">صدقة جارية</div>
+          <div class="hi-time">${d.time}${d.txid ? ' · ' + d.txid.substring(0,14) + '...' : ''}</div>
+        </div>
+      </div>
+      <div class="hi-amount">${d.amount} π</div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// مساعدات
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+let toastTimer;
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.innerHTML = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function setDonateButtons(disabled) {
+  document.querySelectorAll('.donate-card, .btn-donate-custom').forEach(b => {
+    b.disabled = disabled;
+  });
+}
+</script>
+</body>
+</html>
